@@ -20,13 +20,18 @@ const browser = () => ({ newPage: async () => page(), newContext: async () => ({
 module.exports = { chromium: { launch: async () => { log("launched"); return browser(); } } };
 `;
 
-function tree(game) {
+// A Playwright that is not installed, as require() reports it.
+const MISSING = `throw Object.assign(new Error("Cannot find module 'playwright'"), { code: "MODULE_NOT_FOUND" });`;
+
+// The stand-in goes in the tree's own node_modules, which require() searches first: one installed in a folder above the
+// temp directory (such as the home directory on Windows) must not be picked up instead.
+function tree(game, playwright = FAKE) {
   const top = fs.mkdtempSync(path.join(os.tmpdir(), "rea-games-open-"));
   fs.mkdirSync(path.join(top, "lib"));
   fs.copyFileSync(path.join(root, "lib/playwright.mjs"), path.join(top, "lib/playwright.mjs"));
   fs.cpSync(path.join(root, "games", game), path.join(top, "games", game), { recursive: true, filter: (f) => !/[\\/](cases|ports)([\\/]|$)/.test(f) });
-  fs.mkdirSync(path.join(top, "fake-playwright"));
-  fs.writeFileSync(path.join(top, "fake-playwright/index.js"), FAKE);
+  fs.mkdirSync(path.join(top, "node_modules/playwright"), { recursive: true });
+  fs.writeFileSync(path.join(top, "node_modules/playwright/index.js"), playwright);
   return top;
 }
 
@@ -40,7 +45,7 @@ function open(game, env) {
     try { handle = await openOriginal({ seed: 1 }); console.log("opened"); } catch (e) { console.log("threw " + e.message); }
     if (handle) { try { await handle.close(); console.log("closed by caller"); } catch (e) { console.log("close threw " + e.message); } }`;
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
-    encoding: "utf8", timeout: 15000, env: { ...process.env, NODE_PATH: "", PLAYWRIGHT_PATH: path.join(top, "fake-playwright"), FAKE_LOG: log, ...env },
+    encoding: "utf8", timeout: 15000, env: { ...process.env, NODE_PATH: "", PLAYWRIGHT_PATH: "", FAKE_LOG: log, ...env },
   });
   const events = fs.readFileSync(log, "utf8").split("\n").filter(Boolean);
   fs.rmSync(top, { recursive: true, force: true });
@@ -80,7 +85,7 @@ test("mines: close() shuts the static server even when closing the browser throw
 });
 
 test("mines: Playwright missing leaves no server behind", () => {
-  const top = tree("mines");
+  const top = tree("mines", MISSING);
   const driver = pathToFileURL(path.join(top, "games/mines/driver.mjs")).href;
   const code = `import { openOriginal } from ${JSON.stringify(driver)}; try { await openOriginal({ seed: 1 }); } catch (e) { console.log("threw " + e.message); }`;
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], { encoding: "utf8", timeout: 15000, env: { ...process.env, NODE_PATH: "", PLAYWRIGHT_PATH: path.join(top, "missing"), PATH: process.env.PATH } });
