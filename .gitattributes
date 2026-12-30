@@ -6,3 +6,6 @@
 
 # Upstream game sources kept unmodified under their own licenses (see NOTICE).
 originals/** linguist-vendored
+games/mines/vendor/** linguist-vendored
+
+*.mts linguist-language=TypeScript linguist-detectable=true
