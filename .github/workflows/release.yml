@@ -39,6 +39,8 @@ jobs:
       - name: Check the release notes exist
         run: test -f "docs/releases/$GITHUB_REF_NAME.md"
 
+      - name: Install the pinned TypeScript toolchain
+        run: npm ci --ignore-scripts
       - name: Unit tests (the plugin manifests carry this version)
         run: npm test
 
@@ -61,6 +63,9 @@ jobs:
         with:
           node-version: 26
           registry-url: https://registry.npmjs.org
+
+      - name: Install the pinned TypeScript toolchain
+        run: npm ci --ignore-scripts
 
       # Trusted publishing: npm trusts this workflow through OpenID Connect, so
       # no token is stored anywhere. It needs npm 11.5.1 or newer, which the

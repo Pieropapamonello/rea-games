@@ -2,6 +2,10 @@
 
 The most useful contribution is **a new game that passes its own recording**, or **a new engine port of an existing one**.
 
+## Build the tools
+
+Use Node 22 or newer and run `npm ci` after cloning. Edit the `.mts` sources for the CLI, shared libraries, existing game recorders, page bundler and typed tests. Handwritten `.mjs` files without a corresponding `.mts` source still run directly, including newly scaffolded recorders. Imports deliberately use `.mjs` so Node can load the emitted modules directly. Run `npm run typecheck` for strict type checking, `npm run build` before using the CLI directly, or `npm test` to compile and run the suite. The compiler is only a development dependency. The npm package ships executable JavaScript.
+
 ## Add a game
 
 Work in this order. Each step names the file you touch and the command to run. The skill is the whole workflow: read `skills/rea-games/SKILL.md` first, and write the behaviour spec in the [`GAME.md` format](docs/game-md.md).

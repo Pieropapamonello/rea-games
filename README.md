@@ -117,6 +117,8 @@ The same plugin is listed in `.agents/plugins/marketplace.json` for agents that 
 
 Then: *"rea this game: <link to an open-source game>, rebuild it in Godot."* The skill (`skills/rea-games/SKILL.md`) runs the loop above. It records, writes the spec, builds the port, verifies, and reports what it could not cover.
 
+From a checkout, run `npm ci` once to compile the TypeScript CLI and libraries. Published npm packages already contain the JavaScript output.
+
 Or by hand:
 
 ```

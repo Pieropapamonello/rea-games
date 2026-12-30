@@ -2,6 +2,7 @@
 
 Read `skills/rea-games/SKILL.md` first; it is the workflow. Short version of the rules:
 
+- Run `npm ci` after cloning and `npm run build` after editing TypeScript. Edit `.mts` sources where present. The build regenerates their adjacent `.mjs` files.
 - Run `node bin/rea-games.mjs verify all` before saying anything works. Quote its summary line, not a paraphrase.
 - Traces in `games/*/cases/` are recordings of the original. Never edit one by hand; run `rea-games record <game>`.
 - A port is "verified" only when `verify` runs it through its runner and every case is identical.

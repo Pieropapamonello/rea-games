@@ -3,3 +3,6 @@
 * text=auto eol=lf
 # cmd.exe can misread batch files with LF line endings.
 *.bat text eol=crlf
+
+# Upstream game sources kept unmodified under their own licenses (see NOTICE).
+originals/** linguist-vendored

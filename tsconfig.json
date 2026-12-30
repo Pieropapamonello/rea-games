@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "module": "NodeNext",
+    "target": "ES2023",
+    "strict": true,
+    "types": [
+      "node"
+    ],
+    "noEmitOnError": true,
+    "verbatimModuleSyntax": true,
+    "forceConsistentCasingInFileNames": true,
+    "allowJs": true,
+    "outDir": ".build"
+  },
+  "include": [
+    "bin/**/*.mts",
+    "lib/**/*.mts",
+    "scripts/**/*.mts",
+    "test/**/*.mts",
+    "games/**/*.mts"
+  ]
+}
