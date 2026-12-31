@@ -1,13 +1,21 @@
 // Run with: npm test
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { discoverMutants, runMutate } from "../lib/mutate.mjs";
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+// mutate rewrites the port while it runs, and other test files read the real one at the same time, so use a copy.
+const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "rea-mutate-"));
+for(const dir of ["bin", "lib", "games"]) {
+  fs.cpSync(path.join(repo, dir), path.join(root, dir), { recursive: true, filter: (src) => path.basename(src) !== "target" });
+}
+
+after(() => fs.rmSync(root, { recursive: true, force: true }));
 
 test("discoverMutants finds meaningful mutation sites in 2048 web logic", () => {
   const mutants = discoverMutants(root, "2048", "web", 3);
@@ -19,16 +27,14 @@ test("discoverMutants finds meaningful mutation sites in 2048 web logic", () => 
 });
 
 test("runMutate kills mutants on 2048 / web and always restores source files cleanly", () => {
-  const logicPath = path.join(root, "games/2048/ports/web/game.mjs");
-  const before = fs.existsSync(logicPath) ? fs.readFileSync(logicPath, "utf8") : null;
+  const logicPath = path.join(root, "games/2048/ports/web/game2048.mjs");
+  const before = fs.readFileSync(logicPath, "utf8");
   const logs: string[] = [];
   const res = runMutate({ root, game: "2048", port: "web", count: 3, log: (l) => logs.push(l) });
   assert.equal(res.totalCases, 19);
   assert.equal(res.outcomes.length, 3);
   assert.ok(res.killed >= 2, `expected at least 2/3 mutants killed, got ${res.killed}`);
-  if (before !== null) {
-    assert.equal(fs.readFileSync(logicPath, "utf8"), before, "mutated file must be restored byte-for-byte");
-  }
+  assert.equal(fs.readFileSync(logicPath, "utf8"), before, "mutated file must be restored byte-for-byte");
 });
 
 test("CLI rea-games mutate validates arguments and runs cleanly on 2048", () => {
