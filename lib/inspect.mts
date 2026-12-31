@@ -52,9 +52,11 @@ function recordField(map: Map<string, { types: Set<string>; min: number; max: nu
     e.hasNum = true;
     if (value.length < e.min) e.min = value.length;
     if (value.length > e.max) e.max = value.length;
-    if (value.length > 0 && typeof value[0] === "object" && value[0] !== null && !Array.isArray(value[0])) {
-      recordField(map, `${fieldPath}[]`, value[0], depth + 1);
+    const objects = value.filter((v) => typeof v === "object" && v !== null && !Array.isArray(v));
+    for(const item of objects) {
+      recordField(map, `${fieldPath}[]`, item, depth + 1);
     }
+
     return;
   }
   if (typeof value === "object") {
@@ -139,10 +141,7 @@ export function inspectGame(root: string, game: string): InspectReport {
     if (tape.length < minPerCase) minPerCase = tape.length;
     if (tape.length > maxPerCase) maxPerCase = tape.length;
 
-    // Sample inputs (bounded stride for huge 30k-frame cases)
-    const inStride = Math.max(1, Math.floor(inputs.length / 400));
-    for (let i = 0; i < inputs.length; i += inStride) {
-      const inp = inputs[i];
+    for(const inp of inputs) {
       if (inp && typeof inp === "object" && !Array.isArray(inp)) {
         inputKinds.add("object");
         for (const [k, v] of Object.entries(inp as Record<string, unknown>)) {
@@ -158,12 +157,10 @@ export function inspectGame(root: string, game: string): InspectReport {
       }
     }
 
-    // Sample trace states (first, last, and strided middle frames)
-    const trStride = Math.max(1, Math.floor(trace.length / 120));
-    for (let i = 0; i < trace.length; i += trStride) {
-      recordField(fieldMap, "", trace[i], 0);
+    // Every state: a peak can last one frame, and a skipped one gives wrong bounds.
+    for(const state of trace) {
+      recordField(fieldMap, "", state, 0);
     }
-    if (trace.length > 0) recordField(fieldMap, "", trace[trace.length - 1], 0);
   }
 
   const stateSchema: Record<string, FieldStats> = {};
