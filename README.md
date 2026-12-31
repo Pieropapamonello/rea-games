@@ -125,7 +125,10 @@ Or by hand:
 node bin/rea-games.mjs list
 node bin/rea-games.mjs new my-game        # scaffold games/my-game
 node bin/rea-games.mjs record my-game     # run the original, write the cases
+node bin/rea-games.mjs inspect my-game    # print state schema, field bounds, RNG profile & source hotspots
+node bin/rea-games.mjs build my-game --port web --model <id> --base-url <url> --mutate  # optional: bring your own OpenAI-compatible model
 node bin/rea-games.mjs verify my-game --port web
+node bin/rea-games.mjs mutate my-game --port web                     # break constants/operators on purpose and prove verify fails each time
 node bin/rea-games.mjs pack all           # gzip the cases for git
 ```
 
@@ -153,7 +156,7 @@ Rebuilding behavior from a recording is clean-room work. Originals are included 
 - Games must be runnable and deterministic once their clock and random numbers are controlled. Network games, and games whose state cannot be observed from outside, need more work.
 - Coverage is what the cases hit. Each `GAME.md` lists the gaps (for Dino: few crashes into the flying obstacle; for Canvas Bird: few hits on the bottom pipe).
 
-Details: [`docs/STATUS.md`](docs/STATUS.md) · [`DECISIONS.md`](DECISIONS.md) · [`docs/pitfalls.md`](docs/pitfalls.md) · [`NOTICE`](NOTICE)
+Details: [`docs/STATUS.md`](docs/STATUS.md) · [`DECISIONS.md`](DECISIONS.md) · [`docs/studio-polish.md`](docs/studio-polish.md) · [`docs/pitfalls.md`](docs/pitfalls.md) · [`NOTICE`](NOTICE)
 
 ## Sponsors
 
