@@ -295,6 +295,16 @@ export async function runReaBuild(opts: BuildOptions): Promise<BuildResult> {
     fs.appendFileSync(opts.trajectoryPath, JSON.stringify(entry) + "\n", "utf8");
   };
 
+  // Both ways to end green come here, so --mutate runs however the model stopped.
+  const finish = (turn: number, summary: string): BuildResult => {
+    log(`verified ${opts.game} / ${port} in ${turn} ${turn === 1 ? "turn" : "turns"}!`);
+    if(opts.mutate) {
+      runMutate({ root: opts.root, game: opts.game, port, log });
+    }
+
+    return { passed: true, turns: turn, port, model, summary, trajectoryPath: opts.trajectoryPath };
+  };
+
   interface ChatCompletionResponse {
     choices?: Array<{ finish_reason?: string; message?: ChatMessage }>;
     usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } };
@@ -354,17 +364,17 @@ export async function runReaBuild(opts: BuildOptions): Promise<BuildResult> {
 
     const usage = resData?.usage ?? {};
     const toolCalls: ToolCall[] = msg.tool_calls ?? [];
-    const finish = choice?.finish_reason ?? "";
+    const finishReason = choice?.finish_reason ?? "";
     const reasoningLen = typeof msg.reasoning_content === "string" ? msg.reasoning_content.length : 0;
     const cachedTok = usage.prompt_tokens_details?.cached_tokens ?? 0;
     const cacheStr = usage.prompt_tokens && cachedTok ? ` cached=${Math.round((100 * cachedTok) / usage.prompt_tokens)}%` : "";
 
-    log(`[turn ${turn}/${maxTurns}] ${elapsedMs}ms finish=${finish} tools=${toolCalls.length} prompt=${usage.prompt_tokens ?? "?"}${cacheStr} completion=${usage.completion_tokens ?? "?"}${reasoningLen ? ` reasoning_chars=${reasoningLen}` : ""}`);
+    log(`[turn ${turn}/${maxTurns}] ${elapsedMs}ms finish=${finishReason} tools=${toolCalls.length} prompt=${usage.prompt_tokens ?? "?"}${cacheStr} completion=${usage.completion_tokens ?? "?"}${reasoningLen ? ` reasoning_chars=${reasoningLen}` : ""}`);
     writeTraj({
       turn,
       elapsedMs,
       model,
-      finishReason: finish,
+      finishReason,
       usage,
       reasoningChars: reasoningLen,
       content: msg.content,
@@ -378,7 +388,7 @@ export async function runReaBuild(opts: BuildOptions): Promise<BuildResult> {
     });
 
     if (toolCalls.length === 0) {
-      if (finish === "length" && !msg.content && reasoningLen > 0) {
+      if (finishReason === "length" && !msg.content && reasoningLen > 0) {
         const hint = `Your previous response exhausted max_tokens=${maxTokens} during reasoning before emitting tool calls. Emit concise tool calls directly.`;
         log(`[turn ${turn}] warning: reasoning token budget cliff hit; nudging model`);
         messages.push({ role: "user", content: hint });
@@ -387,7 +397,7 @@ export async function runReaBuild(opts: BuildOptions): Promise<BuildResult> {
       // Run one final verification check in case the model wrote files and finished without calling run_verify
       const finalCheck = execTool("run_verify", {});
       if (finalCheck.verified) {
-        return { passed: true, turns: turn, port, model, summary: finalCheck.output, trajectoryPath: opts.trajectoryPath };
+        return finish(turn, finalCheck.output);
       }
       messages.push({
         role: "user",
@@ -412,11 +422,7 @@ export async function runReaBuild(opts: BuildOptions): Promise<BuildResult> {
         content: output,
       });
       if (verified) {
-        log(`verified ${opts.game} / ${port} in ${turn} ${turn === 1 ? "turn" : "turns"}!`);
-        if (opts.mutate) {
-          runMutate({ root: opts.root, game: opts.game, port, log });
-        }
-        return { passed: true, turns: turn, port, model, summary: output, trajectoryPath: opts.trajectoryPath };
+        return finish(turn, output);
       }
     }
   }

@@ -197,6 +197,36 @@ process.stdout.write(JSON.stringify({ trace: ${JSON.stringify(EXPECTED_TRACE)}, 
   }
 });
 
+test("runReaBuild --mutate breaks the port also when the model stops without calling run_verify", async () => {
+  const repo = makeTempRepo();
+  try {
+    const web = path.join(repo.dir, "games/demo/ports/web");
+    fs.writeFileSync(path.join(web, "rules.mjs"), `export const TRACE = ${JSON.stringify(EXPECTED_TRACE)};\n`);
+    fs.writeFileSync(path.join(web, "run.mjs"), `
+import { TRACE } from "./rules.mjs";
+const c = JSON.parse(Buffer.concat(await Array.fromAsync(process.stdin)).toString("utf8"));
+process.stdout.write(JSON.stringify({ trace: TRACE, tapeUsed: c.tape.length }));
+`);
+    const logs: string[] = [];
+    const res = await runReaBuild({
+      root: repo.dir,
+      game: "demo",
+      model: "re",
+      baseUrl: "https://example.invalid/v1",
+      apiKey: "test-key",
+      maxTurns: 1,
+      mutate: true,
+      log: (l) => logs.push(l),
+      fetchImpl: async () => new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { role: "assistant", content: "Done." } }] })),
+    });
+    assert.equal(res.passed, true);
+    assert.ok(logs.includes("verified demo / web in 1 turn!"), logs.join("\n"));
+    assert.ok(logs.includes("mutation summary: 1/1 mutants killed (100%)"), logs.join("\n"));
+  } finally {
+    repo.cleanup();
+  }
+});
+
 test("CLI rea-games build handles usage, validation, and --dry-run on a shipped game", () => {
   const run = (...args: string[]) =>
     spawnSync(process.execPath, [path.join(root, "bin/rea-games.mjs"), ...args], { encoding: "utf8" });
