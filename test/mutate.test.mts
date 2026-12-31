@@ -18,6 +18,16 @@ test("discoverMutants finds meaningful mutation sites in 2048 web logic", () => 
   }
 });
 
+test("discoverMutants keeps a decimal number decimal, so a Rust port still compiles", () => {
+  const mutants = discoverMutants(root, "dino", "bevy", 1000);
+  const width = mutants.find((m) => m.original === "pub const WIDTH: f64 = 600.0;");
+  assert.equal(width?.mutated, "pub const WIDTH: f64 = 540.0;");
+  for(const m of mutants) {
+    const decimals = (line: string) => line.match(/\d\.\d/g)?.length ?? 0;
+    assert.equal(decimals(m.mutated), decimals(m.original), m.mutated);
+  }
+});
+
 test("runMutate kills mutants on 2048 / web and always restores source files cleanly", () => {
   const logicPath = path.join(root, "games/2048/ports/web/game.mjs");
   const before = fs.existsSync(logicPath) ? fs.readFileSync(logicPath, "utf8") : null;
