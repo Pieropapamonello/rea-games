@@ -73,6 +73,22 @@ test("nothing outside the folder is served: dot segments, encoded dot segments, 
   } finally { await s.close(); fs.rmSync(t.top, { recursive: true, force: true }); }
 });
 
+test("a symlink inside the folder that points outside is not served, one that stays inside is", async () => {
+  const t = tree();
+  fs.symlinkSync(path.join(t.top, "secret.txt"), path.join(t.dir, "link.txt"));
+  fs.symlinkSync(t.top, path.join(t.dir, "linkdir"));
+  fs.symlinkSync(path.join(t.dir, "index.html"), path.join(t.dir, "inside.html"));
+  const s = await serveDir(t.dir);
+  try {
+    for (const target of ["/link.txt", "/linkdir/secret.txt"]) {
+      const r = await raw(s.port, target);
+      assert.equal(r.status, 403, `${target} -> ${r.status}`);
+      assert.doesNotMatch(r.body, /secret/, target);
+    }
+    assert.equal((await raw(s.port, "/inside.html")).body, "<p>home</p>");
+  } finally { await s.close(); fs.rmSync(t.top, { recursive: true, force: true }); }
+});
+
 test("close() stops the server even with a connection left open", async () => {
   const t = tree();
   const s = await serveDir(t.dir);
