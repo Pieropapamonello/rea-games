@@ -277,3 +277,8 @@ reads clicks in `_unhandled_input`, and send the smoke test's events with `root.
 Omit `only` to record all cases; an explicit empty list is also an error, not a successful run with zero recordings.
 
 **A labels.json that skips a frame number lost every frame after the gap.** `scripts/compose.py` hands ffmpeg the `f%04d.png` sequence, and ffmpeg stops at the first missing number without an error, so `i` values 0, 1, 3 made a GIF of two frames and exit 0. The frame numbers must run 0 to N-1; compose.py names the lowest missing one and exits 2 before drawing anything.
+
+**A containment check on the lexical path served a symlink out of the folder.** `serveDir` refused `../` paths but
+`path.resolve` does not follow symlinks and `readFileSync` does, so a link inside the served folder pointing outside
+it returned the outside file. Judge the `realpath` of the target against the real folder, and keep a symlink that
+stays inside working.
