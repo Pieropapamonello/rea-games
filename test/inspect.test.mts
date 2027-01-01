@@ -2,6 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspectGame, formatInspectReport } from "../lib/inspect.mjs";
@@ -24,6 +26,28 @@ test("inspectGame extracts state schema, bounds, RNG telemetry, and original hot
   const text = formatInspectReport(report);
   assert.match(text, /# 2048: reverse-engineering dossier/);
   assert.match(text, /## State schema & observed bounds/);
+});
+
+test("inspectGame counts a peak that lasts one frame, and every object of a list", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rea-inspect-"));
+  try {
+    const game = path.join(dir, "games/demo");
+    fs.mkdirSync(path.join(game, "cases"), { recursive: true });
+    fs.writeFileSync(path.join(game, "game.json"), JSON.stringify({ ports: {} }));
+    const trace = Array.from({ length: 1001 }, () => ({ y: 0, rocks: [{ x: 1 }, { x: 2 }] }));
+    trace[501].y = 93;
+    trace[501].rocks[1].x = 780;
+    const inputs = Array.from({ length: 1000 }, () => ({ dt: 16 }));
+    inputs[501].dt = 499;
+    fs.writeFileSync(path.join(game, "cases/peak.json"), JSON.stringify({ tape: [], inputs, trace }));
+
+    const report = inspectGame(dir, "demo");
+    assert.equal(report.stateSchema.y.max, 93);
+    assert.equal(report.stateSchema["rocks[].x"].max, 780);
+    assert.equal(report.inputs.dtMax, 499);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("CLI rea-games inspect validates arguments and outputs markdown and JSON", () => {
