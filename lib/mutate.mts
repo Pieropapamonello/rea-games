@@ -36,6 +36,9 @@ export interface MutateResult {
 
 const SKIP_FILES = new Set(["run.mjs", "runner.mjs", "index.html", "favicon.png"]);
 const LOGIC_EXTS = new Set([".mjs", ".js", ".ts", ".gd", ".cs", ".rs"]);
+const SKIP_DIRS = new Set(["node_modules", "target", "bin", "obj", "runner", "tests"]);
+// Rules are engine-free, so a file that uses the engine is a scene or a runner: verify never sees it change.
+const ENGINE_CODE = /^\s*(?:use bevy\b|using UnityEngine\b|extends (?!RefCounted\b)\w+)/m;
 
 function findLogicFiles(portDir: string): string[] {
   if (!fs.existsSync(portDir)) return [];
@@ -44,7 +47,10 @@ function findLogicFiles(portDir: string): string[] {
   while (stack.length) {
     const cur = stack.pop()!;
     for (const ent of fs.readdirSync(cur, { withFileTypes: true })) {
-      if (ent.name === "node_modules" || ent.name === "target" || ent.name === "bin" || ent.name === "obj") continue;
+      if(SKIP_DIRS.has(ent.name)) {
+        continue;
+      }
+
       const full = path.join(cur, ent.name);
       if (ent.isDirectory()) {
         stack.push(full);
@@ -53,7 +59,7 @@ function findLogicFiles(portDir: string): string[] {
       }
     }
   }
-  return out.sort();
+  return out.filter((file) => !ENGINE_CODE.test(fs.readFileSync(file, "utf8"))).sort();
 }
 
 // 90% of a decimal number, still written as one: Rust refuses `540` where `600.0` was.

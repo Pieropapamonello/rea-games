@@ -63,3 +63,11 @@ test("CLI rea-games mutate validates arguments and runs cleanly on 2048", () => 
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /mutation summary: \d+\/3 mutants killed/);
 });
+
+test("discoverMutants leaves scenes, runners and tests of engine ports alone", () => {
+  const files = (game: string, port: string) =>
+    [...new Set(discoverMutants(root, game, port, 1000).map((m) => m.file.split(path.sep).join("/")))];
+  assert.deepEqual(files("dino", "godot"), ["games/dino/ports/godot/dino.gd"]);
+  assert.deepEqual(files("dino", "bevy"), ["games/dino/ports/bevy/core/src/lib.rs"]);
+  assert.deepEqual(files("2048", "unity"), ["games/2048/ports/unity/Assets/Scripts/Game2048.cs"]);
+});
