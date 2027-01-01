@@ -56,6 +56,13 @@ function findLogicFiles(portDir: string): string[] {
   return out.sort();
 }
 
+// 90% of a decimal number, still written as one: Rust refuses `540` where `600.0` was.
+function scaledDecimal(num: number): string {
+  const text = String(Number((num * 0.9).toFixed(4)));
+
+  return text.includes(".") ? text : `${text}.0`;
+}
+
 const MUTATION_RULES: Array<{
   label: (from: string, to: string) => string;
   match: RegExp;
@@ -88,7 +95,7 @@ const MUTATION_RULES: Array<{
       const raw = m[1];
       const num = Number(raw);
       if (!Number.isFinite(num)) return null;
-      const next = raw.includes(".") ? Number((num * 0.9).toFixed(4)).toString() : String(num + 1);
+      const next = raw.includes(".") ? scaledDecimal(num) : String(num + 1);
       if (next === raw) return null;
       return { from: m[0], to: m[0].slice(0, m[0].length - raw.length) + next };
     },
